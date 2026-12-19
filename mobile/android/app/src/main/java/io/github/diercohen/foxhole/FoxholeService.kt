@@ -88,6 +88,13 @@ class FoxholeService : VpnService() {
       // the proxy's own connections go out to the VPN servers, or direct: this app is never in it
       // (none of `only` installed: everything in, everything else's way, direct, done by the proxy)
       val allowed = (only - packageName).count { pkg -> installed { builder.addAllowedApplication(pkg) } }
+      // some apps are to use the VPN, but none is installed: no VPN, or Android would take every app into it
+      if (only.isNotEmpty() && allowed == 0) {
+        Log.i("foxhole", "VPN: none of the apps set for it is installed; every app goes direct")
+        Core.answer(id, null)
+        show()
+        return
+      }
       if (allowed == 0) for (pkg in skip + packageName) installed { builder.addDisallowedApplication(pkg) }
       if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false) // as metered as the network under it (Android 10+)
       val fd = builder.establish() ?: error("Android didn't let Foxhole start its VPN")

@@ -65,7 +65,12 @@ function globalSession({ proxyPort }) {
   let exited = () => {};
   let apps = "";
   const up = async () => {
-    apps = JSON.stringify(vpnApps(currentSplit()));
+    const split = currentSplit();
+    const want = vpnApps(split);
+    apps = JSON.stringify(want);
+    // Direct with no app set to use the VPN: no VPN at all, so every app goes direct (the proxy still routes each site
+    // by its rule). Android would take every app into a VPN with none allowed, so none is asked for.
+    if (split.default === "direct" && want.only.length === 0) return log("apps: none set for the VPN, all direct");
     await ask("vpnAllow"); // Android's question, the first time: answered however it ends (Phone.kt vpnAllow)
     // given up on, the controller's stop (vpnStop) keeps it from coming up after (FoxholeService tunnelOn)
     await ask("vpnStart", { port: proxyPort, ...JSON.parse(apps) }, VPN_MS);
